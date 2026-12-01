@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 20
 
-      - run: sudo apt-get update && sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-rus imagemagick
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-rus
 
       - run: cd tools && npm install --no-audit --no-fund
 
@@ -29,8 +29,12 @@ jobs:
 
       - run: |
           pdftoppm -png -r 300 -f 1 -l 1 sources/bells.pdf sources/bells
-          convert sources/bells-1.png -colorspace Gray -resize 200% -crop 4440x3720+420+1680 +repage -threshold 60% sources/bells-proc.png
-          tesseract sources/bells-proc.png sources/bells-ocr -l rus --psm 6 -c 'tessedit_char_whitelist=0123456789:-–—|'
+          tesseract sources/bells-1.png sources/bells-ocr -l rus --psm 6
+        if: hashFiles('sources/bells.pdf') != ''
+
+      - run: |
+          pip install --quiet rapidocr_onnxruntime
+          python3 tools/ocr_bells.py
         if: hashFiles('sources/bells.pdf') != ''
 
       - run: node tools/parse.mjs

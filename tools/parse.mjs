@@ -86,6 +86,21 @@ const toMin = (s) => {
   return h * 60 + m;
 };
 
+const validColumn = (col) => {
+  if (!col || !col.length || col.some((v) => !v)) return null;
+  if (col.length < 6) return null;
+  for (let i = 0; i < col.length; i++) {
+    const s = toMin(col[i].start);
+    const e = toMin(col[i].end);
+    if (e <= s || e - s > 120) return null;
+    if (i > 0) {
+      const gap = s - toMin(col[i - 1].end);
+      if (gap < 5 || gap > 45) return null;
+    }
+  }
+  return col;
+};
+
 function parseBells(text) {
   const cols = [[], [], []];
   for (const line of text.split('\n')) {
@@ -102,40 +117,34 @@ function parseBells(text) {
       if (ranges[c]) cols[c][n - 1] = ranges[c];
     }
   }
-  const valid = (col) => {
-    if (!col.length || col.some((v) => !v)) return null;
-    if (col.length < 6) return null;
-    for (let i = 0; i < col.length; i++) {
-      const s = toMin(col[i].start);
-      const e = toMin(col[i].end);
-      if (e <= s || e - s > 120) return null;
-      if (i > 0) {
-        const gap = s - toMin(col[i - 1].end);
-        if (gap < 5 || gap > 45) return null;
-      }
-    }
-    return col;
-  };
-  const weekday = valid(cols[0]);
-  const thursday = valid(cols[1]);
-  const saturday = valid(cols[2]);
+  const weekday = validColumn(cols[0]);
+  const thursday = validColumn(cols[1]);
+  const saturday = validColumn(cols[2]);
   if (!weekday || !thursday || !saturday) return null;
   return { weekday, thursday, saturday };
 }
 
+let ocr = null;
 try {
-  const ocr = parseBells(await readFile('sources/bells-ocr.txt', 'utf8'));
-  if (ocr) {
-    ocr.updatedAt = new Date().toISOString();
-    ocr.source = 'ocr';
-    await writeFile('data/bells.json', JSON.stringify(ocr, null, 1));
-    bellsUpdatedAt = ocr.updatedAt;
-    console.log('bells updated from OCR');
-  } else {
-    console.log('bells OCR unreadable, keeping committed bells.json');
-  }
-} catch {
-  console.log('bells OCR missing, keeping committed bells.json');
+  const raw = JSON.parse(await readFile('sources/bells-ocr.json', 'utf8'));
+  const w = validColumn(raw.weekday);
+  const t = validColumn(raw.thursday);
+  const s = validColumn(raw.saturday);
+  if (w && t && s) ocr = { weekday: w, thursday: t, saturday: s };
+} catch {}
+if (!ocr) {
+  try {
+    ocr = parseBells(await readFile('sources/bells-ocr.txt', 'utf8'));
+  } catch {}
+}
+if (ocr) {
+  ocr.updatedAt = new Date().toISOString();
+  ocr.source = 'ocr';
+  await writeFile('data/bells.json', JSON.stringify(ocr, null, 1));
+  bellsUpdatedAt = ocr.updatedAt;
+  console.log('bells updated from OCR');
+} else {
+  console.log('bells OCR unreadable, keeping committed bells.json');
 }
 
 await writeFile('data/index.json', JSON.stringify({ group: GROUP, days, groups: groupList, bellsUpdatedAt }, null, 1));
