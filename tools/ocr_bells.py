@@ -58,6 +58,62 @@ for row in rows:
         if c in by_col:
             cols[c].append({"start": by_col[c]["start"], "end": by_col[c]["end"]})
 
+def mins(s):
+    h, m = s.split(":")
+    return int(h) * 60 + int(m)
+
+
+def fmt(v):
+    return f"{v // 60:02d}:{v % 60:02d}"
+
+
+def repair(col):
+    if len(col) < 6:
+        return col
+    dur = sorted(mins(r["end"]) - mins(r["start"]) for r in col)[len(col) // 2]
+    breaks = sorted({
+        mins(col[i + 1]["start"]) - mins(col[i]["end"])
+        for i in range(len(col) - 1)
+        if 0 < mins(col[i + 1]["start"]) - mins(col[i]["end"]) <= 45
+    })
+    if not breaks or dur <= 0:
+        return col
+    out = [col[0]]
+    for nxt in col[1:]:
+        prev = out[-1]
+        gap = mins(nxt["start"]) - mins(prev["end"])
+        if gap in breaks:
+            out.append(nxt)
+            continue
+        placed = False
+        for k in (1, 2):
+            rem = gap - dur * k
+            if rem <= 0:
+                continue
+            combos = [[]]
+            for _ in range(k + 1):
+                combos = [c + [b] for c in combos for b in breaks]
+            for combo in combos:
+                if sum(combo) != rem:
+                    continue
+                cur = mins(prev["end"])
+                rows = []
+                for i in range(k):
+                    cur += combo[i]
+                    start = cur
+                    cur += dur
+                    rows.append({"start": fmt(start), "end": fmt(cur)})
+                if cur + combo[k] == mins(nxt["start"]):
+                    out.extend(rows)
+                    placed = True
+                    break
+            if placed:
+                break
+        out.append(nxt)
+    return out
+
+
+cols = [repair(c) for c in cols]
 out = {"weekday": cols[0], "thursday": cols[1], "saturday": cols[2]}
 with open("sources/bells-ocr.json", "w") as f:
     json.dump(out, f, ensure_ascii=False)
