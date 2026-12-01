@@ -6,7 +6,6 @@ from rapidocr_onnxruntime import RapidOCR
 
 engine = RapidOCR()
 img = cv2.imread("sources/bells-1.png")
-img = cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
 result, _ = engine(img)
 
 ranges = []
