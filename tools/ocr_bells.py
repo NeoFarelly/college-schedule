@@ -4,7 +4,7 @@ import re
 import cv2
 from rapidocr_onnxruntime import RapidOCR
 
-engine = RapidOCR(det_db_box_thresh=0.3, det_db_unclip_ratio=2.0)
+engine = RapidOCR()
 img = cv2.imread("sources/bells-1.png")
 img = cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
 result, _ = engine(img)
