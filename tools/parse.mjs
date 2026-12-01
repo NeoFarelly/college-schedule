@@ -59,6 +59,10 @@ const ruKey = (s) => s.replaceAll('Ё', 'Е');
 
 await mkdir('data', { recursive: true });
 const files = (await readdir('sources')).filter((f) => /^doc-\d{4}-\d{2}-\d{2}\.txt$/.test(f));
+if (files.length === 0) {
+  console.log('no doc sources, keeping previous data');
+  process.exit(0);
+}
 const days = [];
 const allGroups = new Set();
 for (const file of files.sort()) {
@@ -107,7 +111,7 @@ function parseBells(text) {
       if (e <= s || e - s > 120) return null;
       if (i > 0) {
         const gap = s - toMin(col[i - 1].end);
-        if (gap < 5 || gap > 35) return null;
+        if (gap < 5 || gap > 45) return null;
       }
     }
     return col;

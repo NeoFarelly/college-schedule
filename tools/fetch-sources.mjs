@@ -2,15 +2,32 @@ import { writeFile, mkdir } from 'node:fs/promises';
 import WordExtractor from 'word-extractor';
 
 const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; schedule-bot/1.0)' };
-const get = async (url) => {
-  const r = await fetch(url, { headers: UA });
-  if (!r.ok) throw new Error(`${r.status} ${url}`);
-  return r;
+const get = async (url, tries = 4) => {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url, { headers: UA });
+      if (r.ok) return r;
+      if (r.status < 500) throw new Error(`${r.status} ${url}`);
+      console.log('retry', r.status, url, i + 1);
+    } catch (e) {
+      if (i === tries - 1) throw e;
+      console.log('retry net', url, i + 1);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 5000 * (i + 1)));
+  }
+  throw new Error(`unreachable ${url}`);
 };
 
 await mkdir('sources', { recursive: true });
 
-const calendar = await (await get('https://guo-mpk.by/raspisanie/')).text();
+let calendar;
+try {
+  calendar = await (await get('https://guo-mpk.by/raspisanie/')).text();
+} catch (e) {
+  // Сайт временно недоступен: оставляем прошлые данные, cron повторит через 30 минут.
+  console.log('calendar unavailable, keeping previous data:', e.message);
+  process.exit(0);
+}
 const days = [...new Set(
   [...calendar.matchAll(/raspisanie\/\d{2}-\d{2}-\d{4}-raspisanie-uchashhihsya\/\?occurrence=(\d{4}-\d{2}-\d{2})/g)]
     .map((m) => m[1]),

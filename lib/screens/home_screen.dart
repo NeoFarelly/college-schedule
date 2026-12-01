@@ -162,7 +162,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime(2026, 9, 1),
+      firstDate: controller.days.isNotEmpty
+          ? DateTime.parse(controller.days.first)
+          : DateTime.now().subtract(const Duration(days: 30)),
       lastDate: DateTime.now().add(const Duration(days: 60)),
       selectableDayPredicate: (day) => controller.isDayAvailable(isoDate(day)),
     );
