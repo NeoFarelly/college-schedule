@@ -1,10 +1,13 @@
 import json
 import re
 
+import cv2
 from rapidocr_onnxruntime import RapidOCR
 
-engine = RapidOCR()
-result, _ = engine("sources/bells-1.png")
+engine = RapidOCR(det_db_box_thresh=0.3, det_db_unclip_ratio=2.0)
+img = cv2.imread("sources/bells-1.png")
+img = cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+result, _ = engine(img)
 
 ranges = []
 for box, text, score in result or []:
@@ -40,7 +43,7 @@ def column(x):
 
 rows = []
 for r in sorted(ranges, key=lambda r: r["y"]):
-    if rows and r["y"] - rows[-1][-1]["y"] < 30:
+    if rows and r["y"] - rows[-1][-1]["y"] < 60:
         rows[-1].append(r)
     else:
         rows.append([r])
